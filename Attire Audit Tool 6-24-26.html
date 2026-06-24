@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Attire Audit Tool 6-24-26 &mdash; SBUH</title>
+<style>
+  :root{
+    --red:#990000;
+    --red-dark:#7a0000;
+    --warn:#b35900;
+    --bg:#f4f4f4;
+    --card:#ffffff;
+    --ink:#222222;
+    --muted:#666666;
+    --line:#d9d9d9;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:Verdana,Geneva,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-text-size-adjust:100%;
+    overscroll-behavior:none;
+  }
+  h1,h2,h3,.serif{font-family:Georgia,'Times New Roman',serif;}
+
+  /* ---------- Timer bar ---------- */
+  #timerbar{
+    position:sticky;top:0;z-index:50;
+    background:var(--red);color:#fff;
+    padding:10px 14px;
+    display:none;
+    align-items:center;justify-content:space-between;gap:10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  #timerbar.show{display:flex;}
+  #timerbar.warn{background:var(--warn);}
+  #timerbar .tb-center{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.12;padding:0 8px;}
+  #timerbar .tb-loc{font-family:Georgia,serif;font-size:21px;font-weight:bold;text-align:center;}
+  #timerbar .tb-sub{font-size:11px;opacity:.85;text-align:center;}
+  #timerbar .tb-clock{
+    font-family:Georgia,serif;font-size:30px;font-weight:bold;
+    font-variant-numeric:tabular-nums;letter-spacing:1px;
+  }
+  #timerbar .endbtn{
+    background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.6);
+    color:#fff;font-family:Verdana;font-size:12px;font-weight:bold;
+    padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;
+  }
+  #timerbar .endbtn:active{background:rgba(255,255,255,.32);}
+
+  /* ---------- Layout ---------- */
+  .wrap{max-width:720px;margin:0 auto;padding:16px 16px 60px;}
+  .masthead{text-align:center;padding:8px 0 14px;border-bottom:3px solid var(--red);margin-bottom:18px;}
+  .masthead .org{font-family:Georgia,serif;color:var(--red);font-size:13px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;}
+  .masthead h1{margin:6px 0 2px;font-size:22px;color:var(--ink);}
+  .masthead .sub{font-size:12px;color:var(--muted);}
+
+  .step-label{font-family:Georgia,serif;font-size:18px;color:var(--red);margin:4px 0 14px;font-weight:bold;}
+  .step-note{font-size:12.5px;color:var(--muted);margin:-8px 0 14px;}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+  .grid.one{grid-template-columns:1fr;}
+
+  .btn{
+    -webkit-appearance:none;appearance:none;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    min-height:66px;padding:14px 12px;
+    border:2px solid var(--red);background:var(--card);color:var(--red);
+    font-family:Verdana,sans-serif;font-size:16px;font-weight:bold;line-height:1.2;
+    border-radius:11px;cursor:pointer;transition:transform .05s ease;
+  }
+  .btn:active{transform:scale(.975);}
+  .btn.big{min-height:96px;font-size:19px;}
+  .btn.sel{background:var(--red);color:#fff;}
+  .btn.solid{background:var(--red);color:#fff;}
+  .btn.solid:active{background:var(--red-dark);}
+  .btn.ghost{border-color:var(--line);color:var(--ink);}
+  .btn.disabled{opacity:.4;pointer-events:none;}
+  .btn .chk{display:none;margin-right:8px;font-size:15px;}
+  .btn.sel .chk{display:inline;}
+
+  .divider{height:1px;background:var(--line);margin:18px 0;}
+
+  textarea.other{
+    width:100%;min-height:72px;margin-top:12px;
+    font-family:Verdana,sans-serif;font-size:16px;color:var(--ink);
+    border:2px solid var(--line);border-radius:10px;padding:10px;resize:vertical;
+  }
+  textarea.other:focus{border-color:var(--red);outline:none;}
+  .other-wrap{display:none;}
+  .other-wrap.show{display:block;}
+
+  .rolebar{margin-top:18px;}
+  .footnav{display:flex;gap:10px;margin-top:18px;}
+  .footnav .btn{flex:1;min-height:52px;font-size:14px;}
+
+  .tally{
+    background:#fff;border:1px solid var(--line);border-left:5px solid var(--red);
+    border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--muted);
+  }
+  .tally b{color:var(--ink);font-size:15px;}
+
+  .pill{display:inline-block;background:#f0e6e6;color:var(--red);font-size:11px;font-weight:bold;
+    padding:3px 9px;border-radius:20px;margin:0 0 12px;font-family:Verdana;}
+
+  /* ---------- Report ---------- */
+  .report h2{color:var(--red);font-size:18px;border-bottom:2px solid var(--line);padding-bottom:6px;margin:22px 0 10px;}
+  .meta-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0;}
+  .meta-grid .cell{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;}
+  .meta-grid .cell .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .meta-grid .cell .v{font-family:Georgia,serif;font-size:18px;color:var(--ink);font-weight:bold;margin-top:2px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;background:#fff;}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{background:var(--red);color:#fff;font-family:Georgia,serif;font-size:13px;}
+  tr:nth-child(even) td{background:#faf7f7;}
+  td.num,th.num{text-align:right;width:64px;}
+  .bar-row{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px;}
+  .bar-row .lab{flex:0 0 46%;}
+  .bar-track{flex:1;background:#eee;border-radius:6px;height:14px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--red);}
+  .bar-row .cnt{flex:0 0 30px;text-align:right;font-weight:bold;}
+
+  .logtoggle{font-family:Verdana,sans-serif;font-size:12px;font-weight:bold;color:var(--red);
+    background:#fff;border:1.5px solid var(--red);border-radius:6px;padding:3px 11px;cursor:pointer;
+    vertical-align:middle;margin-left:10px;}
+
+  .report-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0;}
+  .report-actions .btn{flex:1 1 30%;min-height:50px;font-size:14px;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .modal{background:#fff;border-radius:14px;max-width:400px;width:100%;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.35);}
+  .modal h3{font-family:Georgia,serif;margin:0 0 8px;color:var(--red);font-size:19px;}
+  .modal p{font-size:14px;color:var(--ink);line-height:1.45;margin:0 0 18px;}
+  .modal .row{display:flex;gap:10px;}
+  .modal .row .btn{flex:1;min-height:50px;font-size:15px;}
+
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    background:#222;color:#fff;padding:10px 18px;border-radius:24px;font-size:13px;
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;}
+  .toast.show{opacity:1;}
+
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:28px;}
+
+  @media print{
+    #timerbar,.report-actions,.foot,.logtoggle{display:none !important;}
+    #logWrap{display:block !important;}
+    body{background:#fff;}
+    .wrap{max-width:none;padding:0;}
+    th{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
+</style>
+</head>
+<body>
+
+<div id="timerbar">
+  <span class="tb-clock" id="tbClock">00:00</span>
+  <div class="tb-center">
+    <span class="tb-loc" id="tbLoc">&mdash;</span>
+    <span class="tb-sub" id="tbSub">Auditing</span>
+  </div>
+  <button class="endbtn" id="endBtn">End&nbsp;audit</button>
+</div>
+
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORE_KEY="sbuhAttireAuditV1";
+  var HISTORY_KEY="sbuhAttireAuditHistoryV1";
+
+  var LOCATIONS=["Main OR","Endoscopy","Labor and Delivery","Interventional Radiology","Cath Lab/EP","ASC","ED","General"];
+  var DURATIONS=[15,30,60];
+  var CAT_RESTRICTED="Restricted/Semi-Restricted";
+  var CAT_UNRESTRICTED="Unrestricted";
+  var VIOL_RESTRICTED=["Face Mask","Beard/Facial Hair","Lanyard","Scrub Covering","Other"];
+  var VIOL_UNRESTRICTED=["Face Mask","Inappropriate OR Scrub Covering","OR Scrubs Outside Hospital","Other"];
+  var ROLES=["Attending Physician","Resident/Fellow","Nurse","CRNA","Support Staff","Unknown"];
+
+  var app=document.getElementById("app");
+  var bar=document.getElementById("timerbar");
+  var tbLoc=document.getElementById("tbLoc");
+  var tbSub=document.getElementById("tbSub");
+  var tbClock=document.getElementById("tbClock");
+  var endBtn=document.getElementById("endBtn");
+  var toastEl=document.getElementById("toast");
+  var tickId=null;
+
+  var state=loadState()||freshState();
+
+  function freshState(){
+    return {
+      screen:"home",        // home | duration | audit | finish | addtime | report
+      location:null,
+      durationMin:null,
+      endTime:null,         // absolute ms timestamp
+      totalDurationSec:0,   // base + any added time
+      startedAt:null,
+      auditView:"category", // category | violation | role
+      currentCategory:null,
+      selectedViolations:[],
+      otherText:"",
+      pendingRoleFor:null,  // which category the role buttons resolve
+      log:[]
+    };
+  }
+
+  function save(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(state)); }catch(e){} }
+  function loadState(){
+    try{ var s=localStorage.getItem(STORE_KEY); return s?JSON.parse(s):null; }catch(e){ return null; }
+  }
+  function clearState(){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} }
+
+  function nowTimeStr(){
+    var d=new Date();
+    return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  }
+  function pad(n){ return n<10?"0"+n:""+n; }
+  function fmtClock(ms){
+    if(ms<0)ms=0;
+    var t=Math.round(ms/1000);
+    var m=Math.floor(t/60), s=t%60;
+    return pad(m)+":"+pad(s);
+  }
+
+  function toast(msg){
+    toastEl.textContent=msg;
+    toastEl.classList.add("show");
+    setTimeout(function(){ toastEl.classList.remove("show"); },1500);
+  }
+
+  /* ---------------- Timer ---------------- */
+  function startTicking(){
+    stopTicking();
+    tickId=setInterval(tick,250);
+    tick();
+  }
+  function stopTicking(){ if(tickId){ clearInterval(tickId); tickId=null; } }
+  function tick(){
+    if(state.endTime==null) return;
+    var remain=state.endTime-Date.now();
+    if(remain<=0){
+      stopTicking();
+      tbClock.textContent="00:00";
+      state.screen="finish";
+      save();
+      render();
+      return;
+    }
+    tbClock.textContent=fmtClock(remain);
+    if(remain<=60000){ bar.classList.add("warn"); } else { bar.classList.remove("warn"); }
+  }
+  function updateBar(){
+    var auditScreens={audit:1,finish:1,addtime:1};
+    if(auditScreens[state.screen] && state.location){
+      tbLoc.textContent=state.location;
+      tbSub.textContent="Logged: "+state.log.length+"  \u00B7  "+state.totalDurationSec/60+" min audit";
+      bar.classList.add("show");
+      if(state.screen==="audit" && state.endTime!=null){
+        tbClock.textContent=fmtClock(state.endTime-Date.now());
+        startTicking();
+      } else {
+        stopTicking();
+        if(state.screen!=="audit"){ tbClock.textContent="00:00"; bar.classList.remove("warn"); }
+      }
+    } else {
+      bar.classList.remove("show");
+      stopTicking();
+    }
+  }
+
+  /* ---------------- Rendering ---------------- */
+  function el(html){ var d=document.createElement("div"); d.innerHTML=html.trim(); return d.firstChild; }
+
+  function render(){
+    app.innerHTML="";
+    switch(state.screen){
+      case "home":     renderHome();     break;
+      case "duration": renderDuration(); break;
+      case "audit":    renderAudit();    break;
+      case "finish":   renderFinish();   break;
+      case "addtime":  renderAddTime();  break;
+      case "report":   renderReport();   break;
+      default:         state.screen="home"; renderHome();
+    }
+    updateBar();
+    save();
+    window.scrollTo(0,0);
+  }
+
+  function masthead(title,sub){
+    return '<div class="masthead">'+
+      '<div class="org">Stony Brook University Hospital &middot; Perioperative Services</div>'+
+      '<h1>'+title+'</h1>'+
+      (sub?'<div class="sub">'+sub+'</div>':'')+
+      '</div>';
+  }
+
+  function renderHome(){
+    var hasHistory=getHistory().length;
+    var h=masthead("Attire Audit Tool 6-24-26","Select an audit location to begin");
+    h+='<div class="step-label">Audit location</div>';
+    h+='<div class="grid">';
+    LOCATIONS.forEach(function(loc){
+      h+='<button class="btn solid" data-loc="'+esc(loc)+'">'+esc(loc)+'</button>';
+    });
+    h+='</div>';
+    if(hasHistory){
+      h+='<div class="divider"></div>';
+      h+='<button class="btn ghost" style="width:100%" id="histBtn">View past audits ('+hasHistory+')</button>';
+      h+='<button class="btn ghost" style="width:100%;margin-top:12px;border-color:var(--red);color:var(--red)" id="clearAllBtn">Clear all history</button>';
+    }
+    h+='<div class="foot">Self-contained tool &middot; data stored on this device only</div>';
+    app.innerHTML=h;
+
+    qAll("[data-loc]").forEach(function(b){
+      b.addEventListener("click",function(){
+        state.location=this.getAttribute("data-loc");
+        state.screen="duration";
+        render();
+      });
+    });
+    var hb=document.getElementById("histBtn");
+    if(hb) hb.addEventListener("click",renderHistory);
+    var cab=document.getElementById("clearAllBtn");
+    if(cab) cab.addEventListener("click",clearAllHistory);
+  }
+
+  function renderDuration(){
+    var h=masthead("Audit Length","Location: "+esc(state.location));
+    h+='<div class="step-label">How long should this audit run?</div>';
+    h+='<div class="grid one">';
+    DURATIONS.forEach(function(m){
+      h+='<button class="btn big" data-dur="'+m+'">'+m+' minutes</button>';
+    });
+    h+='</div>';
+    h+='<button class="btn ghost" style="width:100%;margin-top:18px" id="backLoc">\u2190 Change location</button>';
+    app.innerHTML=h;
+
+    qAll("[data-dur]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var m=parseInt(this.getAttribute("data-dur"),10);
+        startAudit(m);
+      });
+    });
+    document.getElementById("backLoc").addEventListener("click",function(){
+      state.screen="home"; render();
+    });
+  }
+
+  function startAudit(minutes){
+    state.durationMin=minutes;
+    state.startedAt=Date.now();
+    state.endTime=Date.now()+minutes*60000;
+    state.totalDurationSec=minutes*60;
+    state.screen="audit";
+    state.auditView="category";
+    state.currentCategory=null;
+    state.selectedViolations=[];
+    state.otherText="";
+    render();
+  }
+
+  function renderAudit(){
+    if(state.auditView==="category") return renderCategory();
+    if(state.auditView==="violation") return renderViolation();
+    if(state.auditView==="role")      return renderRole();
+    state.auditView="category"; renderCategory();
+  }
+
+  function renderCategory(){
+    var h='<div class="pill">Observation #'+(state.log.length+1)+'</div>';
+    h+='<div class="step-label">Select observation area</div>';
+    h+='<div class="step-note">Tap the area where the non-compliant individual was observed.</div>';
+    h+='<div class="grid one">';
+    h+='<button class="btn big solid" data-cat="restricted">Restricted / Semi-Restricted</button>';
+    h+='<button class="btn big solid" data-cat="unrestricted">Unrestricted</button>';
+    h+='</div>';
+    if(state.log.length){
+      h+='<div class="divider"></div>';
+      h+='<div class="tally"><b>'+state.log.length+'</b> observation'+(state.log.length===1?"":"s")+' logged so far. '+
+         '<a href="#" id="undoLast" style="color:var(--red);font-weight:bold;text-decoration:underline">Undo last</a></div>';
+    }
+    app.innerHTML=h;
+
+    qAll("[data-cat]").forEach(function(b){
+      b.addEventListener("click",function(){
+        state.currentCategory = this.getAttribute("data-cat")==="restricted"?CAT_RESTRICTED:CAT_UNRESTRICTED;
+        state.selectedViolations=[];
+        state.otherText="";
+        state.auditView="violation";
+        render();
+      });
+    });
+    var ul=document.getElementById("undoLast");
+    if(ul) ul.addEventListener("click",function(ev){
+      ev.preventDefault();
+      if(state.log.length){ state.log.pop(); toast("Last observation removed"); render(); }
+    });
+  }
+
+  function renderViolation(){
+    var isRestricted = state.currentCategory===CAT_RESTRICTED;
+    var list = isRestricted?VIOL_RESTRICTED:VIOL_UNRESTRICTED;
+    var h='<div class="pill">'+esc(state.currentCategory)+'</div>';
+    h+='<div class="step-label">Attire finding</div>';
+    h+='<div class="step-note">Select all that apply, then choose a role to log.</div>';
+    h+='<div class="grid">';
+    list.forEach(function(v){
+      var sel=state.selectedViolations.indexOf(v)>-1?" sel":"";
+      h+='<button class="btn'+sel+'" data-viol="'+esc(v)+'"><span class="chk">\u2713</span>'+esc(v)+'</button>';
+    });
+    h+='</div>';
+    h+='<div class="other-wrap'+(state.selectedViolations.indexOf("Other")>-1?" show":"")+'" id="otherWrap">'+
+       '<textarea class="other" id="otherText" placeholder="Describe the finding\u2026">'+esc(state.otherText)+'</textarea></div>';
+
+    var roleReady=state.selectedViolations.length>0;
+    h+='<div class="rolebar">';
+    h+='<button class="btn solid'+(roleReady?"":" disabled")+'" style="width:100%" id="roleBtn">Role \u2192</button>';
+    h+='</div>';
+    h+='<div class="footnav"><button class="btn ghost" id="cancelObs">\u2190 Back</button></div>';
+    app.innerHTML=h;
+
+    qAll("[data-viol]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var v=this.getAttribute("data-viol");
+        var i=state.selectedViolations.indexOf(v);
+        if(i>-1){ state.selectedViolations.splice(i,1); } else { state.selectedViolations.push(v); }
+        render();
+      });
+    });
+    var ot=document.getElementById("otherText");
+    if(ot) ot.addEventListener("input",function(){ state.otherText=this.value; });
+
+    document.getElementById("roleBtn").addEventListener("click",function(){
+      if(state.selectedViolations.length===0) return;
+      var ot=document.getElementById("otherText");
+      if(ot) state.otherText=ot.value;
+      state.auditView="role";
+      render();
+    });
+    document.getElementById("cancelObs").addEventListener("click",function(){
+      state.auditView="category";
+      state.currentCategory=null;
+      state.selectedViolations=[];
+      state.otherText="";
+      render();
+    });
+  }
+
+  function renderRole(){
+    var h='<div class="pill">'+esc(state.currentCategory)+' \u00B7 '+state.selectedViolations.length+' finding'+(state.selectedViolations.length===1?"":"s")+'</div>';
+    h+='<div class="step-label">Role of individual</div>';
+    h+='<div class="step-note">Selecting a role logs this observation and returns to the start.</div>';
+    h+='<div class="grid">';
+    ROLES.forEach(function(r){
+      h+='<button class="btn" data-role="'+esc(r)+'">'+esc(r)+'</button>';
+    });
+    h+='</div>';
+    h+='<div class="footnav"><button class="btn ghost" id="backViol">\u2190 Back to findings</button></div>';
+    app.innerHTML=h;
+
+    qAll("[data-role]").forEach(function(b){
+      b.addEventListener("click",function(){ logObservation(this.getAttribute("data-role")); });
+    });
+    document.getElementById("backViol").addEventListener("click",function(){
+      state.auditView="violation"; render();
+    });
+  }
+
+  function logObservation(role){
+    var viols=state.selectedViolations.map(function(v){
+      if(v==="Other"){ return state.otherText.trim()?("Other: "+state.otherText.trim()):"Other (unspecified)"; }
+      return v;
+    });
+    state.log.push({
+      t:nowTimeStr(),
+      ts:Date.now(),
+      category:state.currentCategory,
+      violations:viols,
+      role:role
+    });
+    state.currentCategory=null;
+    state.selectedViolations=[];
+    state.otherText="";
+    state.auditView="category";
+    toast("Observation logged");
+    render();
+  }
+
+  function renderFinish(){
+    var h=masthead("Time Complete","Location: "+esc(state.location));
+    h+='<div class="step-label">Finish this audit?</div>';
+    h+='<div class="step-note">'+state.log.length+' observation'+(state.log.length===1?"":"s")+' recorded.</div>';
+    h+='<div class="grid">';
+    h+='<button class="btn big solid" id="finYes">Yes &mdash; generate report</button>';
+    h+='<button class="btn big" id="finNo">No &mdash; keep auditing</button>';
+    h+='</div>';
+    app.innerHTML=h;
+    document.getElementById("finYes").addEventListener("click",function(){
+      state.screen="report"; saveToHistory(); render();
+    });
+    document.getElementById("finNo").addEventListener("click",function(){
+      state.screen="addtime"; render();
+    });
+  }
+
+  function renderAddTime(){
+    var h=masthead("Additional Time","Location: "+esc(state.location));
+    h+='<div class="step-label">How much more time?</div>';
+    h+='<div class="grid">';
+    [15,30].forEach(function(m){
+      h+='<button class="btn big solid" data-add="'+m+'">'+m+' minutes</button>';
+    });
+    h+='</div>';
+    h+='<button class="btn ghost" style="width:100%;margin-top:18px" id="addBack">\u2190 Back</button>';
+    app.innerHTML=h;
+    qAll("[data-add]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var m=parseInt(this.getAttribute("data-add"),10);
+        state.endTime=Date.now()+m*60000;
+        state.totalDurationSec+=m*60;
+        state.screen="audit";
+        state.auditView="category";
+        render();
+      });
+    });
+    document.getElementById("addBack").addEventListener("click",function(){
+      state.screen="finish"; render();
+    });
+  }
+
+  endBtn.addEventListener("click",function(){
+    if(state.screen==="audit"){ stopTicking(); state.screen="finish"; render(); }
+  });
+
+  /* ---------------- Report ---------------- */
+  function tallyBy(fn){
+    var m={};
+    state.log.forEach(function(o){
+      var keys=fn(o);
+      keys.forEach(function(k){ m[k]=(m[k]||0)+1; });
+    });
+    return m;
+  }
+  function sortPairs(obj){
+    return Object.keys(obj).map(function(k){return [k,obj[k]];}).sort(function(a,b){return b[1]-a[1];});
+  }
+  function baseViol(v){ return v.indexOf("Other")===0?"Other":v; }
+
+  function buildSummaryText(){
+    var lines=[];
+    lines.push("SBUH PERIOPERATIVE ATTIRE COMPLIANCE AUDIT");
+    lines.push("Location: "+state.location);
+    lines.push("Date: "+new Date(state.startedAt||Date.now()).toLocaleString());
+    lines.push("Audit duration: "+(state.totalDurationSec/60)+" minutes");
+    lines.push("Total observations: "+state.log.length);
+    lines.push("");
+    var byCat=tallyBy(function(o){return [o.category];});
+    lines.push("By area:");
+    sortPairs(byCat).forEach(function(p){ lines.push("  "+p[0]+": "+p[1]); });
+    lines.push("");
+    var byV=tallyBy(function(o){return o.violations.map(baseViol);});
+    lines.push("By finding:");
+    sortPairs(byV).forEach(function(p){ lines.push("  "+p[0]+": "+p[1]); });
+    lines.push("");
+    var byR=tallyBy(function(o){return [o.role];});
+    lines.push("By role:");
+    sortPairs(byR).forEach(function(p){ lines.push("  "+p[0]+": "+p[1]); });
+    return lines.join("\n");
+  }
+
+  function barChart(pairs,total){
+    var max=1; pairs.forEach(function(p){ if(p[1]>max)max=p[1]; });
+    var h="";
+    pairs.forEach(function(p){
+      var w=Math.round(p[1]/max*100);
+      h+='<div class="bar-row"><span class="lab">'+esc(p[0])+'</span>'+
+         '<span class="bar-track"><span class="bar-fill" style="width:'+w+'%"></span></span>'+
+         '<span class="cnt">'+p[1]+'</span></div>';
+    });
+    return h||'<div class="step-note">None recorded.</div>';
+  }
+
+  function renderReport(){
+    var started=new Date(state.startedAt||Date.now());
+    var byCat=sortPairs(tallyBy(function(o){return [o.category];}));
+    var byV=sortPairs(tallyBy(function(o){return o.violations.map(baseViol);}));
+    var byR=sortPairs(tallyBy(function(o){return [o.role];}));
+
+    var h='<div class="report">';
+    h+=masthead("Attire Compliance Audit Report","");
+    h+='<div class="meta-grid">';
+    h+=metaCell("Location",state.location);
+    h+=metaCell("Date",started.toLocaleDateString());
+    h+=metaCell("Audit duration",(state.totalDurationSec/60)+" min");
+    h+=metaCell("Total observations",String(state.log.length));
+    h+='</div>';
+
+    h+='<h2>Findings by area</h2>'+barChart(byCat,state.log.length);
+    h+='<h2>Findings by type</h2>'+barChart(byV,state.log.length);
+    h+='<h2>Findings by role</h2>'+barChart(byR,state.log.length);
+
+    h+='<h2>Observation log <button class="logtoggle" id="logToggle">Hide</button></h2>';
+    h+='<div id="logWrap">';
+    if(state.log.length){
+      h+='<table><thead><tr><th style="width:70px">Time</th><th>Area</th><th>Finding(s)</th><th>Role</th></tr></thead><tbody>';
+      state.log.forEach(function(o){
+        h+='<tr><td>'+esc(o.t)+'</td><td>'+esc(shortCat(o.category))+'</td><td>'+esc(o.violations.join("; "))+'</td><td>'+esc(o.role)+'</td></tr>';
+      });
+      h+='</tbody></table>';
+    } else {
+      h+='<div class="step-note">No observations were recorded during this audit.</div>';
+    }
+    h+='</div>';
+
+    h+='<div class="report-actions">';
+    h+='<button class="btn solid" id="printBtn">Print / Save PDF</button>';
+    h+='<button class="btn" id="csvBtn">Export CSV</button>';
+    h+='<button class="btn" id="copyBtn">Copy summary</button>';
+    h+='<button class="btn ghost" id="newBtn">New audit</button>';
+    h+='</div>';
+    h+='</div>';
+    app.innerHTML=h;
+
+    document.getElementById("printBtn").addEventListener("click",function(){
+      var r=document.querySelector(".report");
+      printDoc(r?r.outerHTML:app.innerHTML,"Attire Audit Report");
+    });
+    document.getElementById("logToggle").addEventListener("click",function(){
+      var w=document.getElementById("logWrap");
+      var hidden=(w.style.display==="none");
+      w.style.display=hidden?"":"none";
+      this.textContent=hidden?"Hide":"Show";
+    });
+    document.getElementById("csvBtn").addEventListener("click",function(){
+      var a=currentAuditObj();
+      if(!a.log.length){ toast("No observations to export"); return; }
+      downloadCSV("attire-audit_"+sanitize(a.location)+"_"+ymd(a.datetimeIso)+".csv", rowsToCSV(auditObjToRows(a)));
+    });
+    document.getElementById("copyBtn").addEventListener("click",function(){
+      var txt=buildSummaryText();
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){toast("Summary copied");},function(){fallbackCopy(txt);});
+      } else { fallbackCopy(txt); }
+    });
+    document.getElementById("newBtn").addEventListener("click",function(){
+      clearState();
+      state=freshState();
+      render();
+    });
+  }
+
+  function metaCell(k,v){ return '<div class="cell"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+'</div></div>'; }
+  function shortCat(c){ return c===CAT_RESTRICTED?"Restr/Semi":"Unrestr"; }
+
+  function fallbackCopy(txt){
+    var ta=document.createElement("textarea");
+    ta.value=txt; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast("Summary copied"); }catch(e){ toast("Copy not supported"); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------------- CSV export ---------------- */
+  var CSV_COLS=["audit_id","audit_datetime","location","duration_min","observation_time","category","findings","role"];
+  function csvEscape(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }
+  function rowsToCSV(rows){
+    var out=[CSV_COLS.map(csvEscape).join(",")];
+    rows.forEach(function(r){ out.push(r.map(csvEscape).join(",")); });
+    return out.join("\r\n");
+  }
+  function auditObjToRows(a){
+    return (a.log||[]).map(function(o){
+      return [a.id,a.datetimeIso,a.location,a.durationMin,o.t,o.category,(o.violations||[]).join(" | "),o.role];
+    });
+  }
+  function currentAuditObj(){
+    var id=state.startedAt||Date.now();
+    return {id:String(id),datetimeIso:new Date(id).toISOString(),location:state.location,durationMin:state.totalDurationSec/60,log:state.log};
+  }
+  function historyToAudits(){
+    return getHistory().map(function(a){
+      return {id:String(a.savedAt),datetimeIso:new Date(a.savedAt).toISOString(),location:a.location,durationMin:(a.durationSec||0)/60,log:a.log||[]};
+    });
+  }
+  function sanitize(s){ return String(s||"audit").replace(/[^a-z0-9]+/gi,"-").replace(/^-+|-+$/g,"").toLowerCase()||"audit"; }
+  function ymd(d){ d=new Date(d); return ""+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate()); }
+  function downloadCSV(filename,csv){
+    try{
+      var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url; a.download=filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ if(a.parentNode)a.parentNode.removeChild(a); URL.revokeObjectURL(url); },300);
+      toast("CSV exported");
+    }catch(e){ toast("Export not supported here"); }
+  }
+
+  function printDoc(innerHTML,title){
+    var styleEl=document.querySelector("style");
+    var css=styleEl?styleEl.textContent:"";
+    var extra=".report-actions,.logtoggle,#timerbar,.foot{display:none!important;}#logWrap{display:block!important;}body{background:#fff;margin:0;}";
+    var win=null;
+    try{ win=window.open("","_blank"); }catch(e){ win=null; }
+    if(win && win.document){
+      win.document.open();
+      win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+extra+'</style></head><body><div class="wrap">'+innerHTML+'</div></body></html>');
+      win.document.close();
+      win.focus();
+      setTimeout(function(){ try{ win.print(); }catch(e){} },500);
+      return;
+    }
+    try{ window.print(); }catch(e){}
+    toast("If nothing opened, open this file directly in a browser to print / save PDF.");
+  }
+
+  /* ---------------- History ---------------- */
+  function getHistory(){
+    try{ var s=localStorage.getItem(HISTORY_KEY); return s?JSON.parse(s):[]; }catch(e){ return []; }
+  }
+  function saveToHistory(){
+    var hist=getHistory();
+    hist.unshift({
+      savedAt:Date.now(),
+      location:state.location,
+      durationSec:state.totalDurationSec,
+      count:state.log.length,
+      log:state.log.slice()
+    });
+    if(hist.length>50) hist=hist.slice(0,50);
+    try{ localStorage.setItem(HISTORY_KEY,JSON.stringify(hist)); }catch(e){}
+  }
+
+  function showConfirm(title,message,confirmLabel,onYes){
+    var ov=document.createElement("div");
+    ov.className="modal-overlay";
+    ov.innerHTML='<div class="modal"><h3>'+esc(title)+'</h3><p>'+esc(message)+'</p>'+
+      '<div class="row"><button class="btn ghost" id="mcNo">Cancel</button>'+
+      '<button class="btn solid" id="mcYes">'+esc(confirmLabel)+'</button></div></div>';
+    document.body.appendChild(ov);
+    function close(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }
+    ov.querySelector("#mcNo").addEventListener("click",close);
+    ov.querySelector("#mcYes").addEventListener("click",function(){ close(); onYes(); });
+    ov.addEventListener("click",function(e){ if(e.target===ov) close(); });
+  }
+
+  function clearAllHistory(){
+    showConfirm("Clear all history",
+      "This permanently deletes every saved audit on this device and cannot be undone.",
+      "Clear everything",
+      function(){
+        try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
+        toast("All history cleared");
+        render();
+      });
+  }
+
+  function renderHistory(){
+    var hist=getHistory();
+    var h=masthead("Past Audits","Stored on this device");
+    if(!hist.length){ h+='<div class="step-note">No saved audits yet.</div>'; }
+    else {
+      h+='<table><thead><tr><th>Date</th><th>Location</th><th class="num">Obs</th></tr></thead><tbody>';
+      hist.forEach(function(a){
+        h+='<tr><td>'+esc(new Date(a.savedAt).toLocaleString())+'</td><td>'+esc(a.location)+'</td><td class="num">'+a.count+'</td></tr>';
+      });
+      h+='</tbody></table>';
+    }
+    h+='<div class="report-actions">';
+    h+='<button class="btn ghost" id="histBack">\u2190 Home</button>';
+    if(hist.length) h+='<button class="btn solid" id="histCsv">Export all (CSV)</button>';
+    if(hist.length) h+='<button class="btn" id="histClear">Clear all history</button>';
+    h+='</div>';
+    bar.classList.remove("show"); stopTicking();
+    app.innerHTML=h;
+    document.getElementById("histBack").addEventListener("click",function(){ state.screen="home"; render(); });
+    var hcsv=document.getElementById("histCsv");
+    if(hcsv) hcsv.addEventListener("click",function(){
+      var rows=[];
+      historyToAudits().forEach(function(a){ rows=rows.concat(auditObjToRows(a)); });
+      if(!rows.length){ toast("Nothing to export"); return; }
+      downloadCSV("attire-audit_history_"+ymd(Date.now())+".csv", rowsToCSV(rows));
+    });
+    var hc=document.getElementById("histClear");
+    if(hc) hc.addEventListener("click",clearAllHistory);
+  }
+
+  /* ---------------- Utils ---------------- */
+  function qAll(sel){ return Array.prototype.slice.call(app.querySelectorAll(sel)); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  }); }
+
+  /* ---------------- Boot ---------------- */
+  // Resume an in-progress audit correctly after a reload.
+  if(state.screen==="audit" && state.endTime!=null && state.endTime-Date.now()<=0){
+    state.screen="finish";
+  }
+  render();
+
+})();
+</script>
+</body>
+</html>
